@@ -33,6 +33,54 @@ All notable changes to DockSec are documented in this file.
   have their own pages, with details on what they check, why they matter,
   examples of risky configurations, and how to fix them. (#314)
 
+- **A new exploit chain, `chain-shared-volume-escalation`, detects escalation
+  through a shared volume.** It fires when an internet-facing service mounts a
+  volume writable and a service that is not exposed mounts the same named volume
+  or host path. The chain is HIGH when the second service runs as root and
+  mounts the volume writable, and CRITICAL when the second service is privileged
+  or mounts the Docker socket, even with a read-only mount. See the exploit
+  chains page for details and known limitations. (#331)
+
+- **`--export-vex FILE` writes the active ignore-file waivers as an OpenVEX
+  document.** Each CVE waiver becomes a `not_affected` statement for the image
+  or Dockerfile, with its reason as the impact statement and its expiry in the
+  status notes. Expired waivers are left out, and waivers whose id is not a CVE
+  are skipped with a warning. DockSec exits after writing the file, so no scan
+  runs. (#336)
+
+- **Added a case study of the Full Stack FastAPI Template to the website.** It
+  lists the build and scan commands, source commit, image digests and scanner
+  versions, so the scan can be reproduced. It reports 426 findings and a
+  security score of 35/100, and explains the findings and the limits of the
+  scan. (#334)
+
+### Fixed
+
+- **`--baseline` no longer reports old findings as new when only the image tag or
+  a compose line number changed.** The image name, the OS version and the service
+  still count, so a finding in another image, OS release or service stays new.
+  **This accepts more than before:** a finding saved for one tag is now accepted
+  for every tag of that image on the same OS version, and a compose finding on
+  any line of its service. This also applies to files saved by older versions,
+  and DockSec prints a line when it reads one. New files have a `version` key. (#340)
+
+- **An invalid baseline file now exits 2 before the scan, with a message that
+  names the file.** It used to fail after the scan with an internal error and
+  exit 3. (#340)
+
+- **The exploit chains documentation page was corrected and completed.** The
+  page on the documentation site now lists all four chains, uses the two-service
+  lateral-movement example with the correct rule severities, and includes real
+  output from `examples/compose/docker-compose-insecure.yml`. The duplicate
+  `docs/exploit-chains.md` was removed. (#329)
+
+- **An unquoted YAML timestamp as a waiver expiration date crashed the
+  ignore-file loader.** The loader raised a TypeError when comparing it with
+  today's date. Such an entry is now skipped with the existing invalid-date
+  warning, and the other entries in the file are still loaded. (#349)
+
+## 2026.12.26
+
 ### Removed
 
 - **The deprecated `--skip-ai-scoring` flag and its `skip_ai_scoring` config key
@@ -65,18 +113,6 @@ All notable changes to DockSec are documented in this file.
   also gains a GitHub Actions page with an example workflow. (#318)
 
 ### Fixed
-
-- **`--baseline` no longer reports old findings as new when only the image tag or
-  a compose line number changed.** The image name, the OS version and the service
-  still count, so a finding in another image, OS release or service stays new.
-  **This accepts more than before:** a finding saved for one tag is now accepted
-  for every tag of that image on the same OS version, and a compose finding on
-  any line of its service. This also applies to files saved by older versions,
-  and DockSec prints a line when it reads one. New files have a `version` key. (#340)
-
-- **An invalid baseline file now exits 2 before the scan, with a message that
-  names the file.** It used to fail after the scan with an internal error and
-  exit 3. (#340)
 
 - **`docksec --compose` now honours `--offline` for every service.** Per-service
   scans ignored `--offline`, so Trivy updated its database and images missing
